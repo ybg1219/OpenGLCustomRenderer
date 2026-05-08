@@ -3,22 +3,35 @@ out vec4 FragColor;
 
 in vec2 TexCoords;
 
-uniform sampler2D screenTexture; // 컬러 텍스처
-uniform sampler2D depthTexture;  // 깊이 텍스처
-uniform bool showDepth;          // 깊이 맵 확인용 스위치
+uniform sampler2D screenTexture; 
+uniform sampler2D depthTexture;  
+uniform bool showDepth;          
+
+// 카메라의 Near, Far 평면 값 (main.cpp의 projection 행렬 세팅과 동일해야 함)
+float near = 0.1; 
+float far  = 100.0; 
+
+// 비선형 깊이 값을 사람이 보기 편한 선형적인 거리로 변환하는 마법의 공식
+float LinearizeDepth(float depth) 
+{
+    float z = depth * 2.0 - 1.0; // NDC 범위(-1 ~ 1)로 복구
+    return (2.0 * near * far) / (far + near - z * (far - near));	
+}
 
 void main()
 {
     if(showDepth)
     {
-        // 깊이 값을 화면에 회색조(Grayscale)로 출력
+        // 깊이 텍스처에서 값을 읽어옴 (비선형)
         float depthValue = texture(depthTexture, TexCoords).r;
-        // 거리가 멀어질수록 하얘지기 때문에 보기 편하도록 살짝 보정 (선형화)
-        FragColor = vec4(vec3(depthValue), 1.0); 
+        
+        // 선형화 후, far(100.0)로 나누어 0.0 ~ 1.0 범위의 색상으로 변환!
+        float linearDepth = LinearizeDepth(depthValue) / far; 
+        
+        FragColor = vec4(vec3(linearDepth), 1.0); 
     }
     else
     {
-        // 정상적인 컬러 텍스처 출력
         vec3 col = texture(screenTexture, TexCoords).rgb;
         FragColor = vec4(col, 1.0);
     }

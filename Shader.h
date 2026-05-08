@@ -87,7 +87,17 @@ public:
     {
         glUniform1i(glGetUniformLocation(ID, name.c_str()), value);
     }
+    // vec3 전송 (glm::vec3 객체를 직접 받을 때)
+    void setVec3(const std::string& name, const glm::vec3& value) const
+    {
+        glUniform3fv(glGetUniformLocation(ID, name.c_str()), 1, &value[0]);
+    }
 
+    // vec3 전송 (float 3개를 따로 받을 때 - 오버로딩)
+    void setVec3(const std::string& name, float x, float y, float z) const
+    {
+        glUniform3f(glGetUniformLocation(ID, name.c_str()), x, y, z);
+    }
 private:
     // 컴파일/링크 에러 검출 함수
     void checkCompileErrors(unsigned int shader, std::string type)
