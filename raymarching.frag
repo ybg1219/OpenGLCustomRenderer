@@ -11,6 +11,100 @@ uniform mat4 invProj;
 #define MAX_DIST 100.0
 #define SURF_DIST 0.01
 
+// 아주 빠르고 가벼운 3D 해시 기반 Value Noise
+float hash(vec3 p) {
+    p = fract(p * 0.3183099 + .1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(in vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f); // 부드러운 보간 (Smoothstep)
+
+    // 큐브의 8개 꼭짓점 섞기
+    return mix(mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                   mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                   mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+
+// FBM (Fractal Brownian Motion)
+float fbm(vec3 p) {
+    float value = 0.0;
+    float amplitude = 0.5;
+    float frequency = 1.0;
+    
+    // 노이즈를 4번 겹쳐서 디테일을 살린다 (Octaves = 4)
+    for (int i = 0; i < 4; i++) {
+        value += amplitude * noise(p * frequency);
+        frequency *= 2.0;
+        amplitude *= 0.5;
+    }
+    return value;
+}
+
+// 공간 p에서의 구름 밀도 반환
+float GetCloudDensity(vec3 p) {
+    float n = fbm(p);
+    
+    // 밀도 조절 변수 (에디터에서 파라미터로 빼면 좋은 값들)
+    float coverage = 0.5; // 구름이 덮인 정도 (높을수록 구름이 많아짐)
+    float densityMultiplier = 1.0; // 구름의 짙은 정도
+    
+    // coverage 이하의 값은 0(허공)으로 만들고, 구름 부분만 증폭
+    float density = max(0, n-coverage) * densityMultiplier;
+    return density;
+}
+
+// 조명의 방향 (태양광)
+const vec3 lightDir = normalize(vec3(0.5, 0.8, 0.3));
+
+// 볼륨 렌더링 메인 루프
+vec4 VolumeMarch(vec3 ro, vec3 rd) {
+    float stepSize = 0.1;   // 한 번에 전진할 거리
+    float transmittance = 1.0; // 남은 빛의 양 (1.0 = 투명, 0.0 = 완전 불투명)
+    vec3 scatteredLight = vec3(0.0); // 구름에 산란되어 눈에 들어오는 최종 색상
+    
+    float t = 0.0; // 광선의 현재 이동 거리
+    
+    // 최대 100번 스텝 전진
+    for(int i=0; i<100; i++) {
+        vec3 p = ro + rd * t; // 현재 위치
+        float density = GetCloudDensity(p); // 현재 위치의 솜사탕(구름) 밀도
+        
+        // 구름이 있는 곳을 지나갈 때만 연산
+        if(density > 0.0) {
+            // 1. 비어의 법칙(Beer's Law): 밀도가 높을수록 빛이 기하급수적으로 차단됨
+            float Tr = exp(-density * stepSize); 
+            
+            // 2. 빛의 누적 (단순화된 산란)
+            // 실제로는 빛 쪽으로 레이를 한 번 더 쏴야(Shadow Marching) 완벽하지만,
+            // 여기서는 성능을 위해 밀도 기반의 자체 음영만 구현.
+            vec3 ambientLight = vec3(0.6, 0.7, 0.8); // 하늘색 배경광
+            vec3 sunLight = vec3(1.0, 0.9, 0.8);     // 태양광
+            
+            // 구름의 밝기 = 투과율 * 현재 밀도 * 빛 색상
+            vec3 currentLight = density * stepSize * transmittance * sunLight;
+            scatteredLight += currentLight;
+            
+            // 3. 투과율 깎기
+            transmittance *= Tr;
+            
+            // 4. 조기 종료 (투과율이 1% 미만이면 더 이상 뒤가 안 보이므로 연산 중단)
+            if(transmittance < 0.01) {
+                transmittance = 0.0;
+                break;
+            }
+        }
+        t += stepSize; // 다음 스텝으로 전진
+    }
+    
+    // 최종 결과: (누적된 구름 색상, 불투명도) 반환
+    return vec4(scatteredLight, 1.0 - transmittance);
+}
+
 // 1. SDF (Signed Distance Function)
 // 공간 상의 점 p에서 가장 가까운 표면까지의 거리를 반환한다.
 float GetDist(vec3 p) 
@@ -89,21 +183,21 @@ void main()
     vec3 ro = cameraPos;
     vec3 rd = normalize((invView * viewSpacePos).xyz);
 
-    // 광선 발사! 물체와 부딪힌 거리를 반환
-    float d = RayMarch(ro, rd);
+    // 1. 배경 하늘색 그리기 (Ray Direction의 Y축 기반 그라데이션)
+    vec3 skyColor = mix(vec3(0.5, 0.7, 0.9), vec3(0.1, 0.3, 0.6), max(rd.y, 0.0));
+    vec3 finalColor = skyColor;
+
+    // 2. 구름 레이마칭 발사!
+    vec4 cloudData = VolumeMarch(ro, rd);
+    vec3 cloudColor = cloudData.rgb;
+    float cloudAlpha = cloudData.a; // 구름의 불투명도
+
+    // 3. 알파 블렌딩 (하늘 배경 위에 구름 덮어씌우기)
+    // C++의 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)와 동일한 수학
+    finalColor = cloudColor + finalColor * (1.0 - cloudAlpha);
+
+    // 4. 감마 보정
+    finalColor = pow(finalColor, vec3(1.0/2.2));
     
-    vec3 col = vec3(0.0); // 배경색 (검정)
-    
-    // MAX_DIST 안에 무언가와 부딪혔다면 색상을 계산
-    if(d < MAX_DIST) 
-    {
-        vec3 p = ro + rd * d;    // 부딪힌 3D 위치
-        float dif = GetLight(p); // 조명 연산
-        col = vec3(dif);         // 색상 적용
-    }
-    
-    // (선택) 감마 보정을 적용하면 색이 훨씬 부드러워짐
-    col = pow(col, vec3(1.0/2.2));
-    
-    FragColor = vec4(col, 1.0);
+    FragColor = vec4(finalColor, 1.0);
 }
