@@ -11,6 +11,32 @@ uniform mat4 invProj;
 #define MAX_DIST 100.0
 #define SURF_DIST 0.01
 
+uniform sampler2D depthMap; // 바인딩된 깊이 텍스처
+uniform sampler2D screenTexture; // 큐브와 바닥이 그려진 원본 컬러 화면
+
+// 현재 픽셀의 깊이 맵 값을 읽어 카메라로부터의 실제 거리(Euclidean Distance)를 반환
+float GetMaxRayDistance(vec2 uv) 
+{
+    // 1. 깊이 맵에서 비선형 깊이 값 획득 (0.0 ~ 1.0)
+    float depthVal = texture(depthMap, uv).r;
+
+    // 만약 깊이가 1.0(배경, 무한대)이면 굳이 계산할 필요 없음
+    if (depthVal >= 1.0) return 1000.0; 
+
+    // 2. 화면 UV와 깊이를 NDC 공간 (-1.0 ~ 1.0)으로 묶기
+    vec4 ndcPos = vec4(uv * 2.0 - 1.0, depthVal * 2.0 - 1.0, 1.0);
+
+    // 3. 투영 역행렬을 곱해 뷰 공간(View Space)의 좌표로 변환
+    vec4 viewPos = invProj * ndcPos;
+    
+    // 원근 나눗셈 (Perspective Divide): 동차 좌표계를 3D 공간으로 확정!
+    viewPos /= viewPos.w; 
+
+    // 4. 뷰 공간에서 카메라는 무조건 (0,0,0)에 있으므로, 
+    // viewPos의 길이(length)가 곧 물체까지의 완벽한 3D 실제 거리다!
+    return length(viewPos.xyz);
+}
+
 // 아주 빠르고 가벼운 3D 해시 기반 Value Noise
 float hash(vec3 p) {
     p = fract(p * 0.3183099 + .1);
@@ -62,7 +88,7 @@ float GetCloudDensity(vec3 p) {
 const vec3 lightDir = normalize(vec3(0.5, 0.8, 0.3));
 
 // 볼륨 렌더링 메인 루프
-vec4 VolumeMarch(vec3 ro, vec3 rd) {
+vec4 VolumeMarch(vec3 ro, vec3 rd, float maxRayLen) {
     float stepSize = 0.1;   // 한 번에 전진할 거리
     float transmittance = 1.0; // 남은 빛의 양 (1.0 = 투명, 0.0 = 완전 불투명)
     vec3 scatteredLight = vec3(0.0); // 구름에 산란되어 눈에 들어오는 최종 색상
@@ -71,6 +97,8 @@ vec4 VolumeMarch(vec3 ro, vec3 rd) {
     
     // 최대 100번 스텝 전진
     for(int i=0; i<100; i++) {
+
+        if (t >= maxRayLen) break;
         vec3 p = ro + rd * t; // 현재 위치
         float density = GetCloudDensity(p); // 현재 위치의 솜사탕(구름) 밀도
         
@@ -174,29 +202,41 @@ float GetLight(vec3 p)
 
 void main()
 {
-    // 어제 구현한 카메라 역산 로직
+    // 1. Ray 세팅
     vec2 ndc = TexCoords * 2.0 - 1.0;
-    vec4 clipSpacePos = vec4(ndc, -1.0, 1.0);
-    vec4 viewSpacePos = invProj * clipSpacePos;
+    vec4 viewSpacePos = invProj * vec4(ndc, -1.0, 1.0);
     viewSpacePos = vec4(viewSpacePos.xy, -1.0, 0.0);
     
     vec3 ro = cameraPos;
     vec3 rd = normalize((invView * viewSpacePos).xyz);
 
-    // 1. 배경 하늘색 그리기 (Ray Direction의 Y축 기반 그라데이션)
-    vec3 skyColor = mix(vec3(0.5, 0.7, 0.9), vec3(0.1, 0.3, 0.6), max(rd.y, 0.0));
-    vec3 finalColor = skyColor;
+    // 2. 깊이 한계선 구하기
+    float maxRayLen = GetMaxRayDistance(TexCoords);
 
-    // 2. 구름 레이마칭 발사!
-    vec4 cloudData = VolumeMarch(ro, rd);
+    // 3. 구름 레이마칭 발사!
+    vec4 cloudData = VolumeMarch(ro, rd, maxRayLen);
     vec3 cloudColor = cloudData.rgb;
     float cloudAlpha = cloudData.a; // 구름의 불투명도
 
-    // 3. 알파 블렌딩 (하늘 배경 위에 구름 덮어씌우기)
-    // C++의 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)와 동일한 수학
-    finalColor = cloudColor + finalColor * (1.0 - cloudAlpha);
+    // 4. 원본 배경(큐브/바닥) 가져오기
+    vec3 bgColor = texture(screenTexture, TexCoords).rgb;
 
-    // 4. 감마 보정
+    // 5. 하늘색 그라데이션 계산
+    vec3 skyColor = mix(vec3(0.5, 0.7, 0.9), vec3(0.1, 0.3, 0.6), max(rd.y, 0.0));
+
+    // 6. 깊이(Depth)를 기반으로 허공(하늘) 판별하기
+    float depthVal = texture(depthMap, TexCoords).r;
+    if (depthVal >= 0.9999) 
+    {
+        // 깊이값이 1.0에 가깝다면 큐브나 바닥이 없는 허공이므로, 배경을 하늘색으로 교체!
+        bgColor = skyColor;
+    }
+
+    // 7. 알파 블렌딩 (하늘 또는 큐브 위에 구름 덮어씌우기)
+    // 자연스럽게 큐브가 구름을 가리는 완벽한 입체감이 형성된다.
+    vec3 finalColor = cloudColor + bgColor * (1.0 - cloudAlpha);
+
+    // 8. 감마 보정
     finalColor = pow(finalColor, vec3(1.0/2.2));
     
     FragColor = vec4(finalColor, 1.0);

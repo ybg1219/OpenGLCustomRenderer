@@ -73,9 +73,9 @@ int main()
     float quadVertices[] = { -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, -1.0f, 1.0f, 0.0f, 1.0f, 1.0f, -1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     Mesh screenQuad(quadVertices, sizeof(quadVertices), { 2, 2 });
 
-    screenShader.use();
-    screenShader.setInt("screenTexture", 0); // screenTexture 변수는 0번 슬롯을 보라고 지시
-    screenShader.setInt("depthTexture", 1);  // depthTexture 변수는 1번 슬롯을 보라고 지시
+    raymarchingShader.use();
+    raymarchingShader.setInt("screenTexture", 0); // 0번 슬롯: 큐브/바닥 컬러 화면
+    raymarchingShader.setInt("depthMap", 1);      // 1번 슬롯: 래스터화 깊이 맵
 
     // 렌더링 루프
     while (!glfwWindowShouldClose(window))
@@ -86,18 +86,41 @@ int main()
 
         processInput(window);
 
+        // =======================================================
+        // [PASS 1] 래스터화: 3D 메쉬를 FBO에 그리기 (깊이 맵 생성)
+        // =======================================================
+        fbo.bind(); // 타겟을 FBO로 변경
+        glEnable(GL_DEPTH_TEST);
+        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // 렌더러를 이용해 큐브와 바닥을 FBO에 그립니다.
+        // 이 과정에서 colorTex와 depthTex에 씬 정보가 기록됩니다.
+        renderer.DrawScene(scene, camera, phongShader, SCR_WIDTH, SCR_HEIGHT);
+
+        // =======================================================
+        // [PASS 2] 레이마칭: FBO 텍스처를 읽어 구름과 하이브리드 합성
+        // =======================================================
+        fbo.unbind(); // 타겟을 다시 기본 모니터 화면으로 복귀
+        glDisable(GL_DEPTH_TEST); // 2D 평면이므로 깊이 테스트 해제
+        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+
         raymarchingShader.use();
 
-        // 1. 카메라와 화면 비율을 이용해 기존의 View, Projection 행렬을 만든다.
+        // 1. 역행렬 계산 및 쉐이더로 전송
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / SCR_HEIGHT, 0.1f, 100.0f);
         glm::mat4 view = camera.GetViewMatrix();
 
-        // 2. 역행렬(Inverse)을 계산하여 쉐이더로 전송한다.
         raymarchingShader.setMat4("invProj", glm::inverse(projection));
         raymarchingShader.setMat4("invView", glm::inverse(view));
         raymarchingShader.setVec3("cameraPos", camera.Position);
 
-        // 3. 캔버스(Fullscreen Quad)를 그린다!
+        // 2. 🌟 [핵심] FBO에서 구워낸 텍스처들을 바인딩
+        colorTex.bind(0); // GL_TEXTURE0: 배경으로 깔릴 원본 래스터화 화면
+        depthTex.bind(1); // GL_TEXTURE1: 구름을 멈추게 할 깊이 한계선(Depth)
+
+        // 3. 캔버스(Fullscreen Quad)를 그리며 프래그먼트 쉐이더 실행!
         screenQuad.Draw();
 
         glfwSwapBuffers(window);
