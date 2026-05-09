@@ -59,9 +59,9 @@ int main()
     // 엔진 코어 생성
     Scene scene;
     Renderer renderer;
-    Shader phongShader("shader.vert", "shader.frag");
-    Shader screenShader("screen.vert", "screen.frag");
-    Shader raymarchingShader("raymarching.vert", "raymarching.frag");
+    Shader phongShader("Shaders/shader.vert", "Shaders/shader.frag");
+    Shader screenShader("Shaders/screen.vert", "Shaders/screen.frag");
+    Shader raymarchingShader("Shaders/raymarching.vert", "Shaders/raymarching.frag");
 
     // FBO 및 리소스 세팅 (어제와 동일)
     Texture colorTex(SCR_WIDTH, SCR_HEIGHT, false);

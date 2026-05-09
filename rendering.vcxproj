@@ -134,6 +134,8 @@
   <ItemGroup>
     <None Include="..\glsl2\glsl2\minimal.frag" />
     <None Include="..\glsl2\glsl2\minimal.vert" />
+    <None Include="cloud.glsl" />
+    <None Include="noise.glsl" />
     <None Include="packages.config" />
     <None Include="raymarching.frag" />
     <None Include="raymarching.vert" />
@@ -141,6 +143,7 @@
     <None Include="screen.vert" />
     <None Include="shader.frag" />
     <None Include="shader.vert" />
+    <None Include="solid.glsl" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Camera.h" />

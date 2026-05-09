@@ -16,37 +16,21 @@ public:
     // 생성자: 쉐이더 경로를 받아 읽고 컴파일합니다.
     Shader(const char* vertexPath, const char* fragmentPath)
     {
-        std::string vertexCode;
-        std::string fragmentCode;
-        std::ifstream vShaderFile;
-        std::ifstream fShaderFile;
+        //1. ParseShaderIncludes 함수가 파일 열기, 예외 처리(is_open 검사), 
+        // 텍스트 읽기, #include 병합까지 모든 것을 완벽하게 대신해 줍니다.
 
-        // 예외 처리 활성화
-        vShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-        fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
-        try
-        {
-            vShaderFile.open(vertexPath);
-            fShaderFile.open(fragmentPath);
-            std::stringstream vShaderStream, fShaderStream;
+        std::string vertexCodeStr = ParseShaderIncludes(vertexPath);
+        std::string fragmentCodeStr = ParseShaderIncludes(fragmentPath);
 
-            vShaderStream << vShaderFile.rdbuf();
-            fShaderStream << fShaderFile.rdbuf();
-
-            vShaderFile.close();
-            fShaderFile.close();
-
-            vertexCode = vShaderStream.str();
-            fragmentCode = fShaderStream.str();
-        }
-        catch (std::ifstream::failure& e)
-        {
-            std::cout << "ERROR::SHADER::FILE_NOT_SUCCESFULLY_READ" << std::endl;
+        // 만약 파일 읽기에 실패했다면 ParseShaderIncludes가 ""(빈 문자열)을 반환하므로 안전망 추가
+        if (vertexCodeStr.empty() || fragmentCodeStr.empty()) {
+            std::cout << "ERROR::SHADER::COMPILATION_ABORTED_DUE_TO_FILE_ERROR" << std::endl;
+            return;
         }
 
-        const char* vShaderCode = vertexCode.c_str();
-        const char* fShaderCode = fragmentCode.c_str();
-
+        // 2. OpenGL이 읽을 수 있도록 C-style string(const char*)으로 변환합니다.
+        const char* vShaderCode = vertexCodeStr.c_str();
+        const char* fShaderCode = fragmentCodeStr.c_str();
         unsigned int vertex, fragment;
 
         // 버텍스 쉐이더 컴파일
@@ -118,6 +102,48 @@ private:
                 std::cout << "ERROR::PROGRAM_LINKING_ERROR of type: " << type << "\n" << infoLog << "\n -- --------------------------------------------------- -- " << std::endl;
             }
         }
+    }
+
+    std::string ParseShaderIncludes(const std::string& filepath)
+    {
+        std::ifstream file(filepath);
+        if (!file.is_open()) {
+            std::cout << "ERROR::SHADER::FILE_NOT_SUCCESFULLY_READ: " << filepath << std::endl;
+            return "";
+        }
+
+        std::string line;
+        std::stringstream parsedCode;
+
+        // 기준이 되는 디렉토리 경로 추출 (예: "Shaders/raymarching.frag" -> "Shaders/")
+        std::string directory = filepath.substr(0, filepath.find_last_of("/\\") + 1);
+
+        while (std::getline(file, line))
+        {
+            // 해당 줄에 "#include" 라는 문자열이 있는지 검사
+            if (line.find("#include") != std::string::npos)
+            {
+                // #include "파일명" 에서 파일명만 추출
+                size_t firstQuote = line.find('\"');
+                size_t lastQuote = line.find_last_of('\"');
+
+                if (firstQuote != std::string::npos && lastQuote != std::string::npos && firstQuote < lastQuote)
+                {
+                    std::string includeFilename = line.substr(firstQuote + 1, lastQuote - firstQuote - 1);
+                    std::string fullPath = directory + includeFilename;
+
+                    // 재귀 호출 (Recursive)! 포함된 파일 안에 또 #include가 있으면 계속 파고들어갑니다.
+                    parsedCode << ParseShaderIncludes(fullPath) << "\n";
+                }
+            }
+            else
+            {
+                // #include가 없으면 일반 코드이므로 그대로 복사
+                parsedCode << line << "\n";
+            }
+        }
+
+        return parsedCode.str();
     }
 };
 

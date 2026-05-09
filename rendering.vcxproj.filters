@@ -13,6 +13,12 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="소스 파일\Shaders">
+      <UniqueIdentifier>{c0feedef-78fb-4b5c-9a38-c04732e2b1b6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="소스 파일\Shaders\Includes">
+      <UniqueIdentifier>{6feb2802-9fd2-4d35-9dd0-64edd0a114e2}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -24,29 +30,38 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />
-    <None Include="shader.vert">
-      <Filter>소스 파일</Filter>
-    </None>
-    <None Include="shader.frag">
-      <Filter>소스 파일</Filter>
-    </None>
-    <None Include="..\glsl2\glsl2\minimal.vert">
-      <Filter>소스 파일</Filter>
+    <None Include="raymarching.vert">
+      <Filter>소스 파일\Shaders</Filter>
     </None>
     <None Include="..\glsl2\glsl2\minimal.frag">
-      <Filter>소스 파일</Filter>
+      <Filter>소스 파일\Shaders</Filter>
     </None>
-    <None Include="screen.vert">
-      <Filter>소스 파일</Filter>
-    </None>
-    <None Include="screen.frag">
-      <Filter>소스 파일</Filter>
-    </None>
-    <None Include="raymarching.vert">
-      <Filter>소스 파일</Filter>
+    <None Include="..\glsl2\glsl2\minimal.vert">
+      <Filter>소스 파일\Shaders</Filter>
     </None>
     <None Include="raymarching.frag">
-      <Filter>소스 파일</Filter>
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="screen.frag">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="screen.vert">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="shader.frag">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="shader.vert">
+      <Filter>소스 파일\Shaders</Filter>
+    </None>
+    <None Include="noise.glsl">
+      <Filter>소스 파일\Shaders\Includes</Filter>
+    </None>
+    <None Include="solid.glsl">
+      <Filter>소스 파일\Shaders\Includes</Filter>
+    </None>
+    <None Include="cloud.glsl">
+      <Filter>소스 파일\Shaders\Includes</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

@@ -29,7 +29,7 @@ public:
         glm::mat4 model = glm::mat4(1.0f);
         shader.setMat4("model", model);
         shader.setVec3("objectColor", glm::vec3(0.5f, 0.5f, 0.5f)); // 회색 바닥
-        scene.plane->Draw();
+        //scene.plane->Draw();
 
         // 4. 큐브 그리기
         model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.0f));
