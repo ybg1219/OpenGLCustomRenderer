@@ -42,6 +42,12 @@
     <None Include="screen.frag">
       <Filter>소스 파일</Filter>
     </None>
+    <None Include="raymarching.vert">
+      <Filter>소스 파일</Filter>
+    </None>
+    <None Include="raymarching.frag">
+      <Filter>소스 파일</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Shader.h">

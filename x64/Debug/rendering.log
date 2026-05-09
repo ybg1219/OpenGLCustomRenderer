@@ -2,11 +2,12 @@
 C:\Users\User\Documents\git_repository\graphics\rendering\packages\glfw.3.4.0\build\native\include\GLFW\glfw3.h(3235,1): warning C4819: 현재 코드 페이지(949)에서 표시할 수 없는 문자가 파일에 들어 있습니다. 데이터가 손실되지 않게 하려면 해당 파일을 유니코드 형식으로 저장하십시오.
 C:\Users\User\Documents\git_repository\graphics\rendering\Shader.h(42,40): warning C4101: 'e' :참조되지 않은 지역 변수입니다.
 C:\Users\User\Documents\git_repository\graphics\rendering\Mesh.h(41,50): warning C4267: '=': 'size_t'에서 'int'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(82,28): warning C4244: '초기화 중': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(135,31): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(135,45): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(136,53): warning C4244: '인수': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(136,38): warning C4244: '인수': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(137,13): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
-C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(137,27): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(83,28): warning C4244: '초기화 중': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(61,14): warning C4101: 'renderer' :참조되지 않은 지역 변수입니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(128,31): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(128,45): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(129,53): warning C4244: '인수': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(129,38): warning C4244: '인수': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(130,13): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+C:\Users\User\Documents\git_repository\graphics\rendering\main.cpp(130,27): warning C4244: '=': 'double'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
   rendering.vcxproj -> C:\Users\User\Documents\git_repository\graphics\rendering\x64\Debug\rendering.exe

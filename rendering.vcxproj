@@ -135,6 +135,8 @@
     <None Include="..\glsl2\glsl2\minimal.frag" />
     <None Include="..\glsl2\glsl2\minimal.vert" />
     <None Include="packages.config" />
+    <None Include="raymarching.frag" />
+    <None Include="raymarching.vert" />
     <None Include="screen.frag" />
     <None Include="screen.vert" />
     <None Include="shader.frag" />

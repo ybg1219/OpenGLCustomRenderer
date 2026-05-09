@@ -61,6 +61,7 @@ int main()
     Renderer renderer;
     Shader phongShader("shader.vert", "shader.frag");
     Shader screenShader("screen.vert", "screen.frag");
+    Shader raymarchingShader("raymarching.vert", "raymarching.frag");
 
     // FBO 및 리소스 세팅 (어제와 동일)
     Texture colorTex(SCR_WIDTH, SCR_HEIGHT, false);
@@ -85,26 +86,18 @@ int main()
 
         processInput(window);
 
-        // [PASS 1] 3D 씬 그리기
-        fbo.bind();
-        glEnable(GL_DEPTH_TEST);
-        glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        raymarchingShader.use();
 
-        // 렌더러가 모든 씬 객체를 그립니다!
-        renderer.DrawScene(scene, camera, phongShader, SCR_WIDTH, SCR_HEIGHT);
+        // 1. 카메라와 화면 비율을 이용해 기존의 View, Projection 행렬을 만든다.
+        glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / SCR_HEIGHT, 0.1f, 100.0f);
+        glm::mat4 view = camera.GetViewMatrix();
 
-        // [PASS 2] 화면에 출력
-        fbo.unbind();
-        glDisable(GL_DEPTH_TEST);
-        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        // 2. 역행렬(Inverse)을 계산하여 쉐이더로 전송한다.
+        raymarchingShader.setMat4("invProj", glm::inverse(projection));
+        raymarchingShader.setMat4("invView", glm::inverse(view));
+        raymarchingShader.setVec3("cameraPos", camera.Position);
 
-        screenShader.use();
-        screenShader.setInt("showDepth", showDepthMap); // 스페이스바 토글 생략
-        colorTex.bind(0); // GL_TEXTURE0 에 컬러 맵 연결
-        depthTex.bind(1); // GL_TEXTURE1 에 깊이 맵 연결
-
+        // 3. 캔버스(Fullscreen Quad)를 그린다!
         screenQuad.Draw();
 
         glfwSwapBuffers(window);
